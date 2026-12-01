@@ -19,6 +19,11 @@ import kotlinx.serialization.Serializable
 data object HomeGraphRoute
 
 
+/** 피드 위에 My를 연다. 뒤로가면 보던 피드로 돌아온다. */
+internal fun NavHostController.openProfile() {
+    navigate(HomeRoute.My) { launchSingleTop = true }
+}
+
 fun NavGraphBuilder.homeGraph(
     cmsAppState: CmsAppState,
 ) {
@@ -30,7 +35,8 @@ fun NavGraphBuilder.homeGraph(
             appState = cmsAppState,
             useCompose = true,
             onWriteDiary = { date -> cmsAppState.navController.navigate(DiaryWriteRoute(date.toString())) },
-            onOpenDiary = { id -> cmsAppState.navController.navigate(DiaryDetailRoute(id)) }
+            onOpenDiary = { id -> cmsAppState.navController.navigate(DiaryDetailRoute(id)) },
+            onOpenProfile = cmsAppState.navController::openProfile
         )
 
         // Moment Tab

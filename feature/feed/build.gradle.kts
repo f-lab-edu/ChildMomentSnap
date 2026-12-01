@@ -6,6 +6,7 @@ plugins {
 
 android {
     namespace = "com.jg.childmomentsnap.feature.feed"
+    testOptions.unitTests.isIncludeAndroidResources = true
 
     packaging {
         resources {
@@ -21,6 +22,11 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.ui.test.manifest)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

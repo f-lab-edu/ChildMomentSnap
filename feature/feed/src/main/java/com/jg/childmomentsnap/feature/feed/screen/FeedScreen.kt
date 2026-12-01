@@ -70,15 +70,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.jg.childmomentsnap.core.model.Diary
 import com.jg.childmomentsnap.core.model.EmotionKey
+import com.jg.childmomentsnap.core.model.User
+import com.jg.childmomentsnap.core.model.enums.RoleType
 import com.jg.childmomentsnap.core.ui.component.MomentsTagChip
 import com.jg.childmomentsnap.core.ui.theme.Amber50
 import com.jg.childmomentsnap.core.ui.theme.Amber100
@@ -96,6 +102,7 @@ import com.jg.childmomentsnap.core.ui.util.modifier.scrollbar
 import com.jg.childmomentsnap.feature.feed.viewmodel.FeedSideEffect
 import com.jg.childmomentsnap.feature.feed.viewmodel.FeedUiState
 import com.jg.childmomentsnap.feature.feed.viewmodel.FeedViewModel
+import com.jg.childmomentsnap.feature.feed.viewmodel.babyAgeInMonths
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -117,6 +124,7 @@ internal fun FeedRoute(
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToWrite: (LocalDate) -> Unit,
     onNavigateToCamera: () -> Unit,
+    onNavigateToProfile: () -> Unit,
     savedDate: String? = null,
     onSavedDateConsumed: () -> Unit = {},
     onSelectedDateChanged: (LocalDate) -> Unit = {}
@@ -138,6 +146,7 @@ internal fun FeedRoute(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshCurrentDate()
+        viewModel.refreshUser()
     }
 
     LaunchedEffect(savedDate) {
@@ -153,6 +162,7 @@ internal fun FeedRoute(
 
     FeedScreen(
         uiState = uiState,
+        onProfileClick = onNavigateToProfile,
         onWriteDiary = { onNavigateToWrite(uiState.selectedDate ?: LocalDate.now()) },
         onDiaryClick = onNavigateToDetail,
         onDateClick = viewModel::onDateClick,
@@ -172,6 +182,7 @@ internal fun FeedRoute(
 @Composable
 private fun FeedScreen(
     uiState: FeedUiState,
+    onProfileClick: () -> Unit,
     onWriteDiary: () -> Unit,
     onDiaryClick: (Long) -> Unit,
     onDateClick: (LocalDate) -> Unit,
@@ -194,7 +205,9 @@ private fun FeedScreen(
                     isSearchMode = uiState.isSearchMode,
                     onSearchModeChange = onToggleSearchMode,
                     searchQuery = uiState.searchQuery,
-                    onSearchQueryChange = onSearchQueryChange
+                    onSearchQueryChange = onSearchQueryChange,
+                    profileImageUrl = uiState.user?.profileImageUrl,
+                    onProfileClick = onProfileClick
                 )
             }
         ) { innerPadding ->
@@ -250,6 +263,7 @@ private fun FeedScreen(
                 val globalBottomBarHeight = 100.dp
                 MomentFeed(
                     moments = displayList,
+                    user = uiState.user,
                     onDiaryClick = onDiaryClick,
                     isSearchMode = uiState.isSearchMode,
                     contentPadding = PaddingValues(
@@ -279,7 +293,9 @@ fun MomentsTopAppBar(
     isSearchMode: Boolean,
     onSearchModeChange: (Boolean) -> Unit,
     searchQuery: String,
-    onSearchQueryChange: (String) -> Unit
+    onSearchQueryChange: (String) -> Unit,
+    profileImageUrl: String? = null,
+    onProfileClick: () -> Unit = {}
 ) {
     AnimatedContent(
         targetState = isSearchMode,
@@ -358,7 +374,7 @@ fun MomentsTopAppBar(
                             .size(36.dp)
                             .clip(CircleShape)
                             .background(Stone200)
-                            .clickable { /* 프로필/설정 이동 */ }
+                            .clickable(role = Role.Button, onClick = onProfileClick)
                     ) {
                         Icon(
                             Icons.Filled.Person,
@@ -366,10 +382,24 @@ fun MomentsTopAppBar(
                             modifier = Modifier.align(Alignment.Center),
                             tint = Color.White
                         )
+                        ProfileImage(profileImageUrl)
                     }
                 }
             }
         }
+    }
+}
+
+/** 기본 배경 위에 그린다. 사진이 없거나 읽지 못하면 배경이 그대로 보인다. */
+@Composable
+private fun ProfileImage(imageUrl: String?) {
+    if (!imageUrl.isNullOrBlank()) {
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 
@@ -619,6 +649,7 @@ fun MonthlyCalendarGridView(
 @Composable
 private fun MomentFeed(
     moments: List<Diary>,
+    user: User?,
     isSearchMode: Boolean, // 추가됨
     contentPadding: PaddingValues = PaddingValues(top = 16.dp, bottom = 16.dp),
     onFeedDeletedClick: (Long) -> Unit = {},
@@ -630,6 +661,7 @@ private fun MomentFeed(
         // 검색 모드 여부에 따라 EmptyView 문구 분기 처리
         EmptyFeedView(
             isSearchMode = isSearchMode,
+            babyName = user?.babyName,
             modifier = Modifier.padding(contentPadding)
         )
     } else {
@@ -645,6 +677,7 @@ private fun MomentFeed(
             items(moments) { moment ->
                 MomentFeedItem(
                     moment = moment,
+                    user = user,
                     onDiaryClick = onDiaryClick,
                     onFeedDeletedClick = onFeedDeletedClick,
                     onFeedSharedClick = { },
@@ -656,7 +689,11 @@ private fun MomentFeed(
 }
 
 @Composable
-fun EmptyFeedView(isSearchMode: Boolean = false, modifier: Modifier = Modifier) {
+fun EmptyFeedView(
+    isSearchMode: Boolean = false,
+    modifier: Modifier = Modifier,
+    babyName: String? = null
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -683,7 +720,14 @@ fun EmptyFeedView(isSearchMode: Boolean = false, modifier: Modifier = Modifier) 
 
         // 검색 모드에 따라 Title 텍스트 분기
         Text(
-            text = if (isSearchMode) stringResource(FeedR.string.feed_screen_not_search_content) else stringResource(FeedR.string.empty_feed_title),
+            text = if (isSearchMode) {
+                stringResource(FeedR.string.feed_screen_not_search_content)
+            } else {
+                stringResource(
+                    FeedR.string.empty_feed_title,
+                    babyName?.takeIf { it.isNotBlank() } ?: stringResource(FeedR.string.feed_default_baby_name)
+                )
+            },
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
@@ -712,6 +756,7 @@ fun MomentFeedItem(
     onFeedDeletedClick: (id: Long) -> Unit = {},
     onLikeClick: (Long, Boolean) -> Unit,
     onDiaryClick: (Long) -> Unit = {},
+    user: User? = null,
 ) {
     Card(
         onClick = { onDiaryClick(moment.id) },
@@ -724,11 +769,11 @@ fun MomentFeedItem(
     ) {
         Column {
             // 1. 헤더 영역 (날짜, 장소, 더보기)
-            //  TODO UserInfo 데이터 필요 (로그인 사용자 역할, 아이 이름, 생년월일로 개월수 표기)
             MomentHeader(
                 diaryId = moment.id,
-                role = "",
-                babyInfo = "",
+                role = user?.let { roleLabel(it) }.orEmpty(),
+                babyInfo = user?.let { babyInfo(it, moment.date) }.orEmpty(),
+                profileImageUrl = user?.profileImageUrl,
                 timestamp = moment.date,
                 onFeedSharedClick = onFeedSharedClick,
                 onFeedDeletedClick = onFeedDeletedClick
@@ -775,10 +820,32 @@ fun MomentFeedItem(
 }
 
 @Composable
+private fun roleLabel(user: User): String = when (user.roleType) {
+    RoleType.MOM -> stringResource(FeedR.string.feed_role_mom)
+    RoleType.DAD -> stringResource(FeedR.string.feed_role_dad)
+    RoleType.GRANDMA -> stringResource(FeedR.string.feed_role_grandma)
+    RoleType.GRANDPA -> stringResource(FeedR.string.feed_role_grandpa)
+    RoleType.OTHER -> user.customRoleName?.takeIf { it.isNotBlank() }
+        ?: stringResource(FeedR.string.feed_role_other)
+}
+
+@Composable
+private fun babyInfo(user: User, diaryDate: String): String {
+    val age = if (user.isPregnant) {
+        stringResource(FeedR.string.feed_baby_unborn)
+    } else {
+        babyAgeInMonths(user.birthDay, diaryDate)
+            ?.let { stringResource(FeedR.string.feed_baby_age_months, it) }
+    }
+    return listOfNotNull(user.babyName.takeIf { it.isNotBlank() }, age).joinToString(" · ")
+}
+
+@Composable
 private fun MomentHeader(
     diaryId: Long,
     role: String,
     babyInfo: String,
+    profileImageUrl: String?,
     timestamp: String,
     onFeedSharedClick: (id: Long) -> Unit = {},
     onFeedDeletedClick: (id: Long) -> Unit = {}
@@ -793,7 +860,6 @@ private fun MomentHeader(
     ) {
         // 프로필 이미지 및 역할 뱃지
         Box(modifier = Modifier.size(48.dp)) {
-            // 프로필 이미지 (실제 앱에서는 AsyncImage 사용)
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -801,7 +867,9 @@ private fun MomentHeader(
                     .background(Stone200)
                     .border(2.dp, Amber50, CircleShape)
                     .align(Alignment.TopStart)
-            )
+            ) {
+                ProfileImage(profileImageUrl)
+            }
 
             // 역할 뱃지
             if (role.isNotEmpty()) {
@@ -816,6 +884,8 @@ private fun MomentHeader(
                         color = Amber800,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
@@ -1111,6 +1181,7 @@ private fun FeedScreenLoadedPreview() {
                 weeklyDays = (0..6).map { LocalDate.now().minusDays(3).plusDays(it.toLong()) },
                 isCalendarExpanded = false
             ),
+            onProfileClick = {},
             onWriteDiary = {},
             onDiaryClick = {},
             onDateClick = {},
