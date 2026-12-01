@@ -158,6 +158,7 @@ class OnBoardingViewModel @Inject constructor(
                 user = User(
                     roleType = RoleType.fromRole(uiState.value.roleUiState.selectedRole),
                     customRoleName = uiState.value.roleUiState.otherRole,
+                    profileImageUrl = uiState.value.profileImageUrl,
                     babyName = uiState.value.babyName,
                     birthDay = uiState.value.birthDay,
                     isPregnant = uiState.value.isPregnant

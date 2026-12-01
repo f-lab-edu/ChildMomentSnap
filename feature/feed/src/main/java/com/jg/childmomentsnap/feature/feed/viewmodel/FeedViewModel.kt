@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.jg.childmomentsnap.core.common.result.DomainResult
 import com.jg.childmomentsnap.core.domain.usecase.DeleteDiaryUseCase
 import com.jg.childmomentsnap.core.domain.usecase.GetDiariesByDateUseCase
+import com.jg.childmomentsnap.core.domain.usecase.GetUserUseCase
 import com.jg.childmomentsnap.core.domain.usecase.SearchDiaryContentUseCase
 import com.jg.childmomentsnap.core.domain.usecase.ToggleDiaryFavoriteUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,6 +36,7 @@ class FeedViewModel @Inject constructor(
     private val toggleDiaryFavoriteUseCase: ToggleDiaryFavoriteUseCase,
     private val deleteDiaryUseCase: DeleteDiaryUseCase,
     private val searchDiaryContentUseCase: SearchDiaryContentUseCase,
+    private val getUserUseCase: GetUserUseCase,
 ) : ViewModel() {
 
     // 프로세스 종료 후 복원. 값이 없거나 잘못되면 null로 두어 오늘 기준으로 시작한다.
@@ -52,6 +54,7 @@ class FeedViewModel @Inject constructor(
     private val _searchQuery = MutableStateFlow("")
 
     private var diaryLoadJob: Job? = null
+    private var userLoadJob: Job? = null
 
     init {
         loadDiariesForMonthCalendar(YearMonth.from(_uiState.value.selectedDate ?: LocalDate.now()))
@@ -73,6 +76,18 @@ class FeedViewModel @Inject constructor(
 
     fun refreshCurrentDate() {
         loadDiaryForDay(_uiState.value.selectedDate ?: LocalDate.now())
+    }
+
+    /** 조회에 실패하면 이미 표시 중인 프로필을 유지한다. */
+    fun refreshUser() {
+        userLoadJob?.cancel()
+        userLoadJob = viewModelScope.launch {
+            val result = getUserUseCase()
+            ensureActive()
+            if (result is DomainResult.Success) {
+                _uiState.update { it.copy(user = result.data) }
+            }
+        }
     }
 
     fun showSavedDiaryDate(date: LocalDate) {

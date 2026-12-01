@@ -20,6 +20,10 @@ import com.jg.childmomentsnap.core.domain.usecase.GetDiaryByIdUseCase
 import com.jg.childmomentsnap.core.domain.usecase.GetDiaryByIdUseCaseImpl
 import com.jg.childmomentsnap.core.domain.usecase.UpdateDiaryContentUseCase
 import com.jg.childmomentsnap.core.domain.usecase.UpdateDiaryContentUseCaseImpl
+import com.jg.childmomentsnap.core.domain.usecase.GetUserUseCase
+import com.jg.childmomentsnap.core.domain.usecase.GetUserUseCaseImpl
+import com.jg.childmomentsnap.core.domain.usecase.UpdateUserUseCase
+import com.jg.childmomentsnap.core.domain.usecase.UpdateUserUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -78,4 +82,10 @@ abstract class DomainModule {
     abstract fun bindSetUserInfoUseCase(
         setUserUseCase: SetUserUseCaseImpl
     ): SetUserUseCase
+
+    @Binds
+    abstract fun bindGetUserUseCase(implementation: GetUserUseCaseImpl): GetUserUseCase
+
+    @Binds
+    abstract fun bindUpdateUserUseCase(implementation: UpdateUserUseCaseImpl): UpdateUserUseCase
 }

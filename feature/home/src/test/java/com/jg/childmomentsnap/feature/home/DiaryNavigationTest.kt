@@ -17,6 +17,7 @@ import com.jg.childmomentsnap.core.ui.state.CmsAppState
 import com.jg.childmomentsnap.core.ui.navigation.SAVED_DIARY_DATE
 import com.jg.childmomentsnap.core.ui.navigation.SELECTED_DIARY_DATE
 import com.jg.childmomentsnap.feature.diary.navigation.DiaryWriteRoute
+import com.jg.childmomentsnap.feature.my.navigation.ProfileEditRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -84,4 +85,20 @@ class DiaryNavigationTest {
         assertEquals("2025-12-02", feed.savedStateHandle.get<String>(SELECTED_DIARY_DATE))
     }
 
+    @Test fun profileEditingReturnsToMyAndThenToTheSameFeedEntry() {
+        val feed = navController.currentBackStackEntry!!
+        navController.openProfile()
+        navController.openProfile()
+        val my = navController.currentBackStackEntry!!
+        assertTrue(my.destination.hasRoute<HomeRoute.My>())
+
+        navController.navigate(ProfileEditRoute)
+        assertTrue(navController.currentDestination!!.hasRoute<ProfileEditRoute>())
+        navController.popBackStack<ProfileEditRoute>(inclusive = true)
+        navController.popBackStack<ProfileEditRoute>(inclusive = true) // 닫기가 겹쳐도 My는 남는다.
+        assertSame(my, navController.currentBackStackEntry)
+
+        navController.popBackStack()
+        assertSame(feed, navController.currentBackStackEntry)
+    }
 }

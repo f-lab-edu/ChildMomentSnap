@@ -5,9 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.jg.childmomentsnap.core.common.result.DomainResult
 import com.jg.childmomentsnap.core.domain.usecase.DeleteDiaryUseCase
 import com.jg.childmomentsnap.core.domain.usecase.GetDiariesByDateUseCase
+import com.jg.childmomentsnap.core.domain.usecase.GetUserUseCase
 import com.jg.childmomentsnap.core.domain.usecase.SearchDiaryContentUseCase
 import com.jg.childmomentsnap.core.domain.usecase.ToggleDiaryFavoriteUseCase
 import com.jg.childmomentsnap.core.model.Diary
+import com.jg.childmomentsnap.core.model.User
+import com.jg.childmomentsnap.core.model.enums.RoleType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -32,6 +35,7 @@ import java.time.YearMonth
 class FeedRefreshTest {
     private val dispatcher = StandardTestDispatcher()
     private val models = mutableListOf<FeedViewModel>()
+    private var userLookup: DomainResult<User?, String> = DomainResult.Success(null)
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() {
@@ -143,6 +147,27 @@ class FeedRefreshTest {
         }
     }
 
+    @Test fun returningToFeedReloadsTheProfileAndAFailureKeepsIt() = runTest(dispatcher) {
+        val user = User(
+            id = 7, roleType = RoleType.MOM, babyName = "before", birthDay = "2025-01-02", isPregnant = false
+        )
+        userLookup = DomainResult.Success(user)
+        val model = model { emptyList() }
+        model.refreshUser()
+        advanceUntilIdle()
+        assertEquals("before", model.uiState.value.user?.babyName)
+
+        userLookup = DomainResult.Success(user.copy(babyName = "after"))
+        model.refreshUser()
+        advanceUntilIdle()
+        assertEquals("after", model.uiState.value.user?.babyName)
+
+        userLookup = DomainResult.Fail("database unavailable")
+        model.refreshUser()
+        advanceUntilIdle()
+        assertEquals("after", model.uiState.value.user?.babyName)
+    }
+
     private fun copyHandle(handle: SavedStateHandle) = SavedStateHandle(
         handle.keys().associateWith { handle.get<Any?>(it) }
     )
@@ -166,6 +191,9 @@ class FeedRefreshTest {
         object : SearchDiaryContentUseCase {
             override fun invoke(query: String): Flow<DomainResult<List<Diary>, String>> =
                 flowOf(DomainResult.Success(emptyList()))
+        },
+        object : GetUserUseCase {
+            override suspend fun invoke(): DomainResult<User?, String> = userLookup
         }
     ).also(models::add)
 

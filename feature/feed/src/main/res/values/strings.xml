@@ -40,8 +40,17 @@
 
     <string name="desc_like">좋아요</string>
     
+    <string name="feed_role_mom">엄마</string>
+    <string name="feed_role_dad">아빠</string>
+    <string name="feed_role_grandma">할머니</string>
+    <string name="feed_role_grandpa">할아버지</string>
+    <string name="feed_role_other">기타</string>
+    <string name="feed_baby_unborn">출산 전</string>
+    <string name="feed_baby_age_months">%d개월</string>
+    <string name="feed_default_baby_name">우리 아이</string>
+
     <!-- Empty Feed State -->
-    <string name="empty_feed_title">지우와의 첫 순간을\n기록해볼까요?</string>
+    <string name="empty_feed_title">%s의 첫 순간을\n기록해볼까요?</string>
     <string name="empty_feed_subtitle">사진 한 장과 짧은 목소리만 있으면\nAI가 따뜻한 일기를 대신 써드려요.</string>
     
     <!-- Calendar Format -->

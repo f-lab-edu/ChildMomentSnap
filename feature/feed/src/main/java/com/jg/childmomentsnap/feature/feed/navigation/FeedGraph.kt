@@ -39,7 +39,8 @@ fun NavGraphBuilder.feedGraph(
     appState: CmsAppState,
     useCompose: Boolean = true,
     onWriteDiary: (LocalDate) -> Unit = {},
-    onOpenDiary: (Long) -> Unit = {}
+    onOpenDiary: (Long) -> Unit = {},
+    onOpenProfile: () -> Unit = {}
 ) {
     val navController = appState.navController
 
@@ -51,6 +52,7 @@ fun NavGraphBuilder.feedGraph(
             FeedRoute(
                 onNavigateToDetail = onOpenDiary,
                 onNavigateToWrite = onWriteDiary,
+                onNavigateToProfile = onOpenProfile,
                 savedDate = savedDate,
                 onSavedDateConsumed = { entry.savedStateHandle[SAVED_DIARY_DATE] = null },
                 onSelectedDateChanged = { entry.savedStateHandle[SELECTED_DIARY_DATE] = it.toString() },
@@ -67,6 +69,7 @@ fun NavGraphBuilder.feedGraph(
                 FeedRoute(
                     onNavigateToDetail = onOpenDiary,
                     onNavigateToWrite = onWriteDiary,
+                    onNavigateToProfile = onOpenProfile,
                     onNavigateToCamera = {
                         //  TODO
                     }
